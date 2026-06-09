@@ -1,4 +1,5 @@
-idf_component_register(SRCS "MSPProgviaESP.c"
-                       PRIV_REQUIRES spi_flash
-                       INCLUDE_DIRS ""
-                       REQUIRES driver)
+idf_component_register(
+    SRCS "MSPProgviaESP.c"
+    INCLUDE_DIRS "."
+    REQUIRES esp_driver_uart esp_driver_gpio
+)

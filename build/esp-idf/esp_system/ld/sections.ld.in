@@ -20,7 +20,7 @@
 
  * Automatically generated file. DO NOT EDIT.
 
- * Espressif IoT Development Framework (ESP-IDF) 6.0.0 Configuration Header
+ * Espressif IoT Development Framework (ESP-IDF) 6.1.0 Configuration Header
 
  */
        
@@ -366,7 +366,7 @@ SECTIONS
     _flash_rodata_dummy_start = .;
     . = ALIGN(ALIGNOF(.flash.text)) + SIZEOF(.flash.text);
     /* Add alignment of MMU page size + 0x20 bytes for the mapping header. */
-    . = ALIGN(0x8000) + 0x20;
+    . = ALIGN(0x10000) + 0x20;
   } > default_rodata_seg
   .flash.appdesc : ALIGN(0x10)
   {
@@ -413,31 +413,16 @@ SECTIONS
 
      * Excluding crtbegin.o/crtend.o since IDF doesn't use the toolchain crt.
 
-     *
-
-     * RISC-V gcc is configured with --enable-initfini-array so it emits
-
-     * .init_array section instead. But the init_priority sections will be
-
-     * sorted for iteration in ascending order during startup.
-
-     * The rest of the init_array sections is sorted for iteration in descending
-
-     * order during startup, however. Hence a different section is generated for
-
-     * the init_priority functions which is iterated in ascending order during
-
-     * startup. The corresponding code can be found in startup.c.
-
      */
     
  . = ALIGN(4); 
- __init_priority_array_start = ABSOLUTE(.);
-    KEEP (*(EXCLUDE_FILE (*crtend.* *crtbegin.*) .init_array.*))
-    __init_priority_array_end = ABSOLUTE(.);
+ __preinit_array_start = ABSOLUTE(.);
+    KEEP (*(.preinit_array))
+    __preinit_array_end = ABSOLUTE(.);
     
  . = ALIGN(4); 
  __init_array_start = ABSOLUTE(.);
+    KEEP (*(SORT_BY_INIT_PRIORITY(EXCLUDE_FILE (*crtend.* *crtbegin.*) .init_array.*)))
     KEEP (*(EXCLUDE_FILE (*crtend.* *crtbegin.*) .init_array))
     __init_array_end = ABSOLUTE(.);
     /* Addresses of memory regions reserved via SOC_RESERVE_MEMORY_REGION() */
@@ -508,6 +493,9 @@ SECTIONS
    */
   .noload 0 (INFO) :
   {
+    /* Reserve first 4 bytes as zero for vars pointed to NULL */
+    . = 0;
+    LONG(0);
     _noload_keep_in_elf_start = ABSOLUTE(.);
     KEEP(*(.noload_keep_in_elf .noload_keep_in_elf.*))
     mapping[noload_keep_in_elf]

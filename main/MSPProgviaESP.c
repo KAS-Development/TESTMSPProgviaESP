@@ -1,23 +1,26 @@
-#include "driver/uart.h"
-#include "driver/gpio.h"
+#include "driver/uart.h" //
+#include "driver/gpio.h" //
 #include "esp_rom_gpio.h"
 #include "soc/gpio_sig_map.h"
-#include "esp_log.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
-#include <string.h>
-#include <stdlib.h>
-#include <stdio.h>
+#include "esp_log.h" //
+#include "freertos/FreeRTOS.h" //
+#include "freertos/task.h"//
+#include <string.h> //
+#include <stdlib.h> //
+#include <stdio.h> //
 #include <inttypes.h>
 #include "esp_rom_sys.h"
-#include <ctype.h>
+#include <ctype.h> //
+#include "esp_sleep.h" //
 
 #define MSP_UART_NUM  UART_NUM_1
-#define MSP_TXD_PIN   20
-#define MSP_RXD_PIN   21
+#define TXD_PIN   20
+#define RXD_PIN   21
 #define MSP_TEST_PIN  7
 #define MSP_RST_PIN   6
 #define BUF_SIZE      2048
+
+//Expected results, all packets should be similar to RX (8 bytes): 00 80 02 00 3B 00 60 C4 If any packet is RX (8 bytes): 00 80 02 00 3B ->(01)<- 60 C4 or RX Timeout - transfer unsuccessful
 
 #define BSL_MAX_DATA 240 //240(max), 192, 128, 64, 32, 16
 
@@ -43,11 +46,11 @@ static void uart_init_manual(void)
     ESP_ERROR_CHECK(uart_param_config(MSP_UART_NUM, &cfg));
     ESP_ERROR_CHECK(uart_driver_install(MSP_UART_NUM, BUF_SIZE, 0, 0, NULL, 0));
 
-    gpio_reset_pin(MSP_TXD_PIN);
-    gpio_reset_pin(MSP_RXD_PIN);
-    gpio_set_direction(MSP_TXD_PIN, GPIO_MODE_OUTPUT);
-    gpio_set_direction(MSP_RXD_PIN, GPIO_MODE_INPUT);
-    gpio_pullup_en(MSP_RXD_PIN);
+    gpio_reset_pin(TXD_PIN);
+    gpio_reset_pin(RXD_PIN);
+    gpio_set_direction(TXD_PIN, GPIO_MODE_OUTPUT);
+    gpio_set_direction(RXD_PIN, GPIO_MODE_INPUT);
+    gpio_pullup_en(RXD_PIN);
 
     gpio_reset_pin(MSP_TEST_PIN);
     gpio_reset_pin(MSP_RST_PIN);
@@ -55,10 +58,10 @@ static void uart_init_manual(void)
     gpio_set_direction(MSP_RST_PIN, GPIO_MODE_OUTPUT);
     gpio_set_level(MSP_RST_PIN, 1);
 
-    esp_rom_gpio_connect_out_signal(MSP_TXD_PIN, U1TXD_OUT_IDX, false, false);
-    esp_rom_gpio_connect_in_signal(MSP_RXD_PIN, U1RXD_IN_IDX, false);
+    esp_rom_gpio_connect_out_signal(TXD_PIN, U1TXD_OUT_IDX, false, false);
+    esp_rom_gpio_connect_in_signal(RXD_PIN, U1RXD_IN_IDX, false);
 
-    ESP_LOGI(TAG, "UART1 manually mapped: TX=%d RX=%d", MSP_TXD_PIN, MSP_RXD_PIN);
+    ESP_LOGI(TAG, "UART1 manually mapped: TX=%d RX=%d", TXD_PIN, RXD_PIN);
 }
 
 /* MSP430 BSL entry pulse */
@@ -526,6 +529,7 @@ static void bsl_upload_txt_firmware(FILE *fw_file)
 
 void app_main(void)
 {
+    
     uart_init_manual();
 
     ESP_LOGI(TAG, "Entering BSL...");
@@ -551,4 +555,5 @@ void app_main(void)
     bsl_upload_txt_firmware(fw_file);  //Upload Firmware also pads file as required.
     msp_reset(); //resets the board, and runs the MSP program
     ESP_LOGI(TAG, "MSP Reset - ready to use.");
+
 }
